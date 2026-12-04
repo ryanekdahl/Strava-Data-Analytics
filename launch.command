@@ -15,6 +15,13 @@ cd "$(dirname "$0")"
 VENV="$HOME/.venvs/strava"
 STAMP="$VENV/.requirements.sha"
 
+# Rebuild if the venv is missing or its python can't run on this machine
+# (e.g. a venv copied over from an Intel Mac fails with "bad CPU type").
+if [ -d "$VENV" ] && ! "$VENV/bin/python" -c "" >/dev/null 2>&1; then
+    echo "Existing virtual environment is broken for this machine; rebuilding ..."
+    rm -rf "$VENV"
+fi
+
 if [ ! -x "$VENV/bin/python" ]; then
     echo "Creating virtual environment in $VENV ..."
     mkdir -p "$HOME/.venvs"
