@@ -4,10 +4,11 @@ Strava puts its most interesting running analytics behind a paywall: **Fitness &
 Freshness**, best-effort curves and race-time predictions. This project rebuilds
 all three from a plain Strava data export using a training-load model that is
 written down in full rather than hidden — every number on the dashboard traces
-back to a formula in this README and a function in `src/`. It then goes further
-than Strava does, by fitting the model's textbook constants to *your* data: a
+back to a formula in this README and a function in `src/`. The `src/` modules go
+further than Strava does, by fitting the model's textbook constants to *your* data: a
 personal Riegel exponent and personal Fitness and Fatigue time constants, each
-with an interval saying how sure the estimate is. It ships with a synthetic
+with an interval saying how sure the estimate is (these fits are not currently shown
+on the dashboard). It ships with a synthetic
 16-month training history, GPS recordings included, so the dashboard is populated
 and interactive the moment you start it, with no account and no API keys.
 
@@ -23,9 +24,14 @@ pytest -q                            # tests pass
 streamlit run app.py                 # dashboard opens on synthetic data
 ```
 
-Python 3.11+. The dashboard has eight tabs, covering the stats Strava itself shows plus
+On a Mac you can instead double-click `launch.command` (or open `run.py` in VS Code and
+press Run). It builds a virtual environment in `~/.venvs/strava` on first launch,
+outside iCloud's reach, and opens the dashboard at http://localhost:8501.
+
+Python 3.11+. The dashboard has nine tabs, covering the stats Strava itself shows plus
 a Fitness & Freshness tab with workload management for serious runners: Overview,
-Activities, Routes, Best efforts, Fitness & Freshness, Heart rate, Sleep & readiness and Gear. The sidebar has a
+Activities, Routes, Best efforts, Fitness & Freshness, Heart rate, Sleep & readiness, Gear
+and Compare. The sidebar has a
 switch between the bundled sample data and your own export (uploaded as Strava's zip,
 or found in `data/raw/`), a **period** (all time, the last 12 / 6 / 3 months or 4 weeks,
 a calendar year, or a custom range), **kilometres or miles**, and your resting and max
@@ -43,6 +49,7 @@ heart rate.
 | **Heart rate** | Share of time in zones Z1–Z5 (second by second when the GPS files are present), monthly hours by zone, and each zone's bpm range |
 | **Sleep & readiness** | Upload Apple Health's export (or a CSV from an app that scores sleep) and each run is paired with that morning's **sleep score** and **readiness**: a correlation grid against pace, average heart rate and metres per heartbeat, a scatter for any pair with its trend line and 95% interval, the average for the lowest, middle and highest third of mornings, and the score over time. Narrow to short, medium or long runs to compare like with like — see `src/wellness.py` |
 | **Gear** | Distance on each shoe, with a warning when one nears its retirement mileage |
+| **Compare** | Two exports side by side (yours and a friend's, or two of your own from different years), over the dates both cover or an equally long stretch of each: a scoreboard of totals and weekly rates, best efforts and race predictions, running totals and weekly bars, Fitness, and the runs you did together — see [Compare](#compare--srccomparepy-and-srchead_to_headpy) |
 
 ## Methodology
 
@@ -154,6 +161,8 @@ needs to end soon.
 
 ### Race plan — `src/race_plan.py`
 
+*Not currently shown in the app; the module and its tests remain.*
+
 The planner runs the same Fitness/Fatigue equations *forward*. The days from the
 day after your last recorded session to the day before the race are cut into 7-day
 blocks counted back from race day (so only the first block can be short), and each
@@ -166,7 +175,7 @@ and a taper of one to three weeks that keeps 60%; 75% then 55%; or 85%, 70% then
 
 Each block's load is spread evenly over its days, appended to the recorded daily
 load, and the combined series goes through the same `compute_fitness_freshness`,
-so the projection continues the exact curve on the Fitness tab (with the fitted
+so the projection continues the exact curve on the Fitness & Freshness tab (with the fitted
 time constants, if those are selected). Race-day Form is read on the race date,
 i.e. the balance finished the night before. The planner flags Form outside **+5 to
 +15** on race day — the "fresh" band of the Form reading — and any week in which
@@ -188,8 +197,9 @@ Grade-adjusted pace replaces raw pace in the load model wherever it exists, for 
 the intensity factor and the threshold estimate, so a slow climb is scored as the hard
 work it is rather than as an easy jog.
 
-**Checking the load model against Strava's.** With Relative Effort in the export, the
-Fitness tab plots this project's load score against it, run by run. The two are on
+**Checking the load model against Strava's.** With Relative Effort in the export,
+`relative_effort_figure` in `src/plots.py` plots this project's load score against it,
+run by run (not currently shown in the app). The two are on
 different scales by design, so the meaningful number is Spearman's rank correlation:
 whether the transparent model puts your sessions in the same order as Strava's
 proprietary one.
@@ -270,7 +280,7 @@ steady run means the aerobic base held.
 
 **Route maps.** Each run's cache also keeps a thinned copy of its GPS track — 300
 points, one per equal slice of distance, so a long stop does not crowd one spot — and
-the Run detail tab draws it coloured by pace (smoothed over a few points either side)
+the Activities tab draws it coloured by pace (smoothed over a few points either side)
 or heart rate. By default the route is drawn on plain axes at equal-distance aspect,
 with no map behind it and nothing fetched. The **Street map** switch puts it on CARTO /
 OpenStreetMap tiles instead; the browser then downloads those tiles, which tells CARTO
@@ -284,7 +294,7 @@ and ACWR are still computed over the whole history and only then cut to the peri
 a period opens on the fitness you actually carried into it rather than on zero.
 Everything built from the runs themselves — volume, streaks, best efforts, PRs, zones,
 splits — is recomputed on the period's runs, and "recent" (the 90-day windows on the
-Performance tab) means the last 90 days of the period. The personal models and shoe
+Best efforts tab) means the last 90 days of the period. The personal models and shoe
 mileage ignore the period: a fit needs every run it can get, and a shoe's wear does not
 reset on 1 January. "Last …" periods count back from your latest run, not from today.
 
@@ -294,6 +304,8 @@ plotted, so switching units can never change a result. Splits are cached per kil
 and per mile, and elevation follows the unit (metres or feet).
 
 ### Personal models — `src/personal_models.py`
+
+*Not currently shown in the app; the module and its tests remain.*
 
 **Your Riegel exponent.** `T = a × D^b` is a straight line on log–log axes, so *b* is
 the slope of an ordinary least-squares fit of log best-effort time on log distance,
@@ -329,7 +341,7 @@ For fixed (τ1, τ2) the model is linear in (p0, k1, k2, c), so the fit is a gri
 All ~1,000 solves run as one batched call on 4×4 normal equations gathered from a
 single Gram matrix. Only fits where fitness helps and fatigue hurts (k1, k2 > 0) are
 admissible. 200 bootstrap resamples of the runs refit the whole grid and give a 90%
-range for each constant. The tab shows the R² surface (usually a long flat ridge — the
+range for each constant. The module also returns the R² surface (usually a long flat ridge — the
 reason the ranges matter more than the single best pair), the variance explained
 against the same model held at 42 / 7 days, a warning when the best value sits on the
 edge of the grid, and the modelled effect of one session day by day — when it turns
@@ -343,7 +355,7 @@ constants and the head start.
 
 Fitness and Fatigue belong to the body, not the sport, so by default every non-run
 session in the export adds to the daily load behind CTL, ATL, Form, ACWR and the
-Banister fit. A sidebar switch leaves them out. Each session is scored on the runs'
+Banister fit. Each session is scored on the runs'
 scale of 100 points per threshold hour, using the best evidence it has:
 
 ```
@@ -422,6 +434,8 @@ left out rather than counted as easy running.
 
 ### Pace zones — `src/pace_zones.py`
 
+*Not currently shown in the app; the module and its tests remain.*
+
 Zones are fractions of **threshold speed**. The threshold is the same one that scores
 training load (the fastest tenth of runs of 5 km or more, on GAP), so a zone is a band
 of the intensity factor `IF = threshold_pace / pace`:
@@ -437,7 +451,7 @@ of the intensity factor `IF = threshold_pace / pace`:
 Pace is grade-adjusted wherever possible, so a slow climb is not counted as an easy
 run. Without GPS files each run's moving time goes to the zone of its average pace;
 with them, every second goes to the zone of its own grade-adjusted speed. Strava uses
-six pace zones. These five match the five heart-rate zones, so the two tabs can be
+six pace zones. These five match the five heart-rate zones, so the two can be
 read side by side.
 
 ### Consistency and workload — `src/consistency.py`
@@ -482,15 +496,15 @@ When running locally you can skip the upload instead:
 3. Unzip the archive and copy `activities.csv` into `data/raw/`. Copy the
    archive's `activities/` folder of GPS recordings into `data/raw/` as well, so
    that `data/raw/activities/` sits next to the CSV. It is optional, but it is what
-   powers true best efforts, second-by-second zones and the Run detail tab.
+   powers true best efforts, second-by-second zones, routes and the Activities tab's maps.
 4. Restart the dashboard. The sidebar now offers your export as a data source and
    selects it by default. The first load reads every GPS file once, with a progress
    bar; after that they come from the cache.
 
 Run locally, nothing leaves your machine: the app reads the export from disk and there
 is no network call anywhere in the codebase. On a hosted copy, the upload goes to that
-server and stays in the session's temporary folder as described above. The one exception is opt-in — the Run detail
-tab's **Street map** switch, which has your browser load map tiles from CARTO. `.fit` files are decoded with `fitdecode`;
+server and stays in the session's temporary folder as described above. The one exception is opt-in — the Activities and
+Routes tabs' **Street map** switch, which has your browser load map tiles from CARTO. `.fit` files are decoded with `fitdecode`;
 GPX and TCX need nothing beyond the standard library.
 
 The loader is deliberately defensive, because Strava's export format has drifted
@@ -569,7 +583,7 @@ run was, so the demo has a link to find.
 - **Without the GPS files, best efforts are activity-level.** A "5K PR" from
   `activities.csv` alone is the fastest average pace held over a run of at least
   5 km, so a 5 km surge inside a 20 km long run is invisible. With the `activities/`
-  folder the Performance tab shows true in-run bests alongside. Those use moving
+  folder the Best efforts tab shows true in-run bests alongside. Those use moving
   time; Strava may count a stop inside the effort, so they can read slightly faster
   than Strava's own.
 - **The training-load model is a transparent proxy, not Strava's formula.** The
@@ -610,16 +624,18 @@ run was, so the demo has a link to find.
   otherwise only heart rate picks up the difference. Heat is never adjusted for.
 - **Other sports without heart rate or power are scored by assumption.** The
   per-sport intensity factors are reasonable averages, not your effort; a hard spin
-  class and an easy commute score the same. The All sports tab says how many sessions
-  fell back to them. Heart rate also reads low in the pool and in strength work, so
+  class and an easy commute score the same. Heart rate also reads low in the pool and in strength work, so
   TRIMP undercounts both.
 
 ## Repository layout
 
 ```
 ├── app.py                      # streamlit dashboard (tabs, KPIs, captions)
+├── launch.command              # double-click launcher: builds the venv, starts the app
+├── run.py                      # press Run in VS Code; hands off to launch.command
 ├── requirements.txt            # pinned dependencies
 ├── SPEC.md                     # the original project specification
+├── docs/                       # screenshot for this README
 ├── data/
 │   ├── raw/                    # your Strava activities.csv (+ activities/ folder)
 │   └── sample/                 # generated synthetic export + GPS files (not committed)
@@ -628,21 +644,30 @@ run was, so the demo has a link to find.
 │   ├── loader.py               # export -> tidy DataFrame, defensively
 │   ├── training_load.py        # load model, CTL / ATL / TSB
 │   ├── performance.py          # best efforts, PRs, Riegel, pace trends
+│   ├── near_pr.py              # PR watch: recent best vs all-time record
+│   ├── routes.py               # most frequent routes, matched from GPS tracks
+│   ├── pace_heat.py            # pace heat map bands along a run's route
+│   ├── replay.py               # animated run replay frames and split marks
+│   ├── run_search.py           # find runs by title and distance
 │   ├── consistency.py          # volume, streaks, ACWR
 │   ├── race_calculator.py      # parse a typed time, Riegel at any exponent
+│   ├── race_plan.py            # Fitness / Form projected to race day (not shown in the app)
 │   ├── heart_rate.py           # HR-reserve zones, time in zone (average HR or streams)
-│   ├── pace_zones.py           # threshold-pace zones on grade-adjusted pace
+│   ├── pace_zones.py           # threshold-pace zones on grade-adjusted pace (not shown in the app)
 │   ├── terrain.py              # climbs / descents and what they cost in pace and HR
 │   ├── streams.py              # GPX/TCX/FIT parsing, in-run bests, splits, GAP, cache
-│   ├── personal_models.py      # personal Riegel exponent, fitted Banister model
+│   ├── personal_models.py      # personal Riegel exponent, fitted Banister model (not shown in the app)
 │   ├── sports.py               # rides, swims, gym... scored on the runs' load axis
 │   ├── gear.py                 # shoe mileage and retirement
 │   ├── units.py                # kilometres / miles display conversion
 │   ├── recovery.py             # sleep / HRV against training load (not shown in the app)
 │   ├── wellness.py             # Apple Health sleep score / readiness vs each run
 │   ├── upload.py               # uploaded archives -> private per-session temp folder
+│   ├── compare.py              # Compare tab: windows and alignment for two exports
+│   ├── head_to_head.py         # metrics, best efforts and shared runs across exports
+│   ├── sticker.py              # transparent stat-sticker PNG (not shown in the app)
 │   └── plots.py                # plotly figure builders
-└── tests/                      # pytest: loader contract, load model, predictions, workload
+└── tests/                      # pytest: a test_<module>.py per module, plus the app itself
 ```
 
 ### Compare — `src/compare.py` and `src/head_to_head.py`
@@ -730,4 +755,7 @@ checks the kilometre / mile conversions, and the stream tests cover GPS position
 thinning (a stop adds no points), per-mile splits, and that the cache is one file kept
 outside the project folder.
 `tests/test_app.py` drives the whole dashboard through Streamlit's `AppTest` — miles,
-a narrower period and the route map in both modes — and fails on any exception.
+a narrower period and the route map in both modes — and fails on any exception, and
+`tests/test_app_upload.py` does the same for an uploaded archive. Every other module in
+`src/` except `plots.py` and `generate_sample.py` has its own `tests/test_<module>.py`,
+including the ones not currently shown in the app.
