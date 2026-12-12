@@ -451,7 +451,7 @@ def generate_sample(
 
 
 # --------------------------------------------------------------------------
-# Friends, for the Head to head tab
+# Friends, for the Compare tab
 # --------------------------------------------------------------------------
 
 # name: (seed, pace factor, volume factor, share of your long runs they join).
@@ -792,7 +792,7 @@ def main() -> None:
     print(f"Date range: {frame['Activity Date'].iloc[0]} -> {frame['Activity Date'].iloc[-1]}")
     if Path(args.out).resolve() == SAMPLE_CSV.resolve():
         friends = generate_friends(args.out)
-        print(f"Wrote {len(friends)} sample friends ({', '.join(friends)}) for Head to head")
+        print(f"Wrote {len(friends)} sample friends ({', '.join(friends)}) for the Compare tab")
 
 
 if __name__ == "__main__":

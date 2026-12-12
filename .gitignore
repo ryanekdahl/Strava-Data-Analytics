@@ -1,11 +1,31 @@
+# Python
 .venv/
+venv/
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Editors / OS
 .DS_Store
+.idea/
+.vscode/*
+!.vscode/launch.json
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Personal Strava / Health exports: never commit
 data/raw/*
 !data/raw/.gitkeep
-data/sample/*.csv
-data/sample/activities/
-data/sample/.stream_cache/
-data/sample/friends/
+data/sample/
+*.zip
