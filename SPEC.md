@@ -16,7 +16,7 @@ A running-analytics dashboard that recreates Strava Premium's signature paid fea
 The author is a statistics major targeting data science roles. This project is a portfolio piece, so favor **statistical correctness, clean modular code, readable plots, and a demo that runs immediately** over cleverness. Every metric must be transparent and documented — no black boxes. A hiring manager should be able to open the README and understand exactly how each number is computed.
 
 ## Tech stack (use exactly these)
-- Python 3.11+
+- Python 3.12+
 - pandas, numpy — data + computation
 - plotly — interactive charts
 - streamlit — the dashboard UI

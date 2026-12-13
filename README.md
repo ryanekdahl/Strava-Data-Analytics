@@ -13,7 +13,24 @@ dashboard is populated the moment you start it. You don't need an account or API
 
 ## Quick start
 
-Requires Python 3.11+.
+You need [Python 3.12 or newer](https://www.python.org/downloads/) and
+[Git](https://git-scm.com/downloads). Then, in a terminal:
+
+```bash
+git clone https://github.com/ryanekdahl/Strava-Data-Project.git
+cd Strava-Data-Project
+python run.py          # on macOS/Linux you may need: python3 run.py
+```
+
+That's it. The first run takes a minute or two to install everything; then the dashboard
+opens in your browser at http://localhost:8501, showing demo data. Stop it with Ctrl+C.
+
+`run.py` keeps its virtual environment in `~/.venvs/strava`, outside the project folder,
+so iCloud or OneDrive syncing can't break it. On a Mac you can instead double-click
+`launch.command`, or open `run.py` in VS Code and press Run.
+
+<details>
+<summary>Prefer to set it up by hand?</summary>
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -21,10 +38,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The sample data is generated on first launch. On a Mac you can also double-click
-`launch.command`, or open `run.py` in VS Code and press Run. Either one builds a
-virtual environment in `~/.venvs/strava`, outside iCloud's reach, and opens
-http://localhost:8501.
+</details>
 
 ## What's in it
 
@@ -45,16 +59,19 @@ custom range), kilometres or miles, and your resting and max heart rate.
 
 ## Using your own data
 
-1. On Strava.com, go to **Settings → My Account → Download or Delete Your Account →
-   Request Your Archive**. Strava emails you a link to download it.
-2. Upload the zip as it is in the sidebar's **Your data** box. Only `activities.csv`
-   and the `activities/` folder of GPS files are unpacked, into a private temporary
-   folder for your session. **Remove my data** deletes them immediately.
+1. **Request your archive.** On strava.com, go to **Settings → My Account → Download or
+   Delete Your Account → Get Started → Request Your Archive**. Strava emails you a
+   download link, usually within a few hours.
+2. **Upload it.** Drag the `.zip` into the sidebar's **Your data** box. Don't unzip it
+   first. Processing takes about a minute, and then every tab shows your own runs.
+3. **Remove it** whenever you like with **Remove my data**. Only `activities.csv` and the
+   `activities/` folder of GPS files are unpacked, into a private temporary folder for
+   your session. Photos and messages in the archive are skipped.
 
-If you run the app locally, you can instead copy `activities.csv` and the
-`activities/` folder into `data/raw/` and restart the app. The GPS folder is
-optional, but without it you lose true best efforts, routes, maps and per-second
-heart-rate zones.
+If you'd rather not upload each time, unzip the archive and copy `activities.csv` and the
+`activities/` folder into `data/raw/`. The app then offers **My export** as a data source
+every time it starts. The GPS folder is optional, but without it you lose true best
+efforts, routes, maps and per-second heart-rate zones.
 
 **Privacy.** Run locally, nothing leaves your machine. The only network access is the
 opt-in **Street map** switch, which loads map tiles from CARTO.
@@ -90,7 +107,7 @@ The full derivations, constants and their justifications are in
 ## Deploying
 
 The app deploys as-is to [Streamlit Community Cloud](https://share.streamlit.io): **New
-app → this repository → `main` → `app.py`**, with Python 3.11+. Each visitor's uploads
+app → this repository → `main` → `app.py`**, with Python 3.12+. Each visitor's uploads
 stay in their own session folder.
 
 ## Development
